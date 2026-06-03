@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 
 // --- MCQ DATA WITH CONCISE MDCAT EXPLANATIONS ---
 const QUIZ_QUESTIONS = [
@@ -377,7 +377,7 @@ export default function App() {
   // Quiz Engine
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({}); // { questionIndex: optionIndex }
-  const [visited, setVisited] = useState({ 0: true }); // Tracks questions that the user has looked at
+  const [visited, setVisited] = useState({ 0: true }); 
   const [timeLeft, setTimeLeft] = useState(1800); // 30 minutes in seconds
   const [isTimerActive, setIsTimerActive] = useState(false);
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
@@ -395,7 +395,7 @@ export default function App() {
   // Hints tracker
   const [showHint, setShowHint] = useState(false);
 
-  // Security toggles/states (optional but requested)
+  // Security toggles/states
   const [antiCopy, setAntiCopy] = useState(true);
 
   // --- TIMER EFFECT ---
@@ -413,14 +413,13 @@ export default function App() {
 
   // --- ANTI-COPY & INSPECT PROTECTION ---
   useEffect(() => {
-    if (!antiCopy) return;
+    if (!antiCopy || screen === 'results') return; // Allow print/save on results page
     
     const handleContextMenu = (e) => {
       e.preventDefault();
     };
 
     const handleKeyDown = (e) => {
-      // Disable F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U, Ctrl+C
       if (
         e.keyCode === 123 || 
         (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) || 
@@ -438,7 +437,7 @@ export default function App() {
       document.removeEventListener('contextmenu', handleContextMenu);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [antiCopy]);
+  }, [antiCopy, screen]);
 
   // --- HANDLERS ---
   const handleStartQuiz = (e) => {
@@ -454,7 +453,7 @@ export default function App() {
     setErrorMsg('');
     setScreen('quiz');
     setIsTimerActive(true);
-    setTimeLeft(1800); // Reset to 30 mins
+    setTimeLeft(1800); 
     setAnswers({});
     setCurrentQuestionIndex(0);
     setVisited({ 0: true });
@@ -541,11 +540,10 @@ export default function App() {
     setCurrentQuestionIndex(0);
     setVisited({ 0: true });
     setTimeLeft(1800);
+    setFullName('');
+    setFatherName('');
   };
 
-  // --- MODERN PDF / PRINT REPORT EXPORT ---
-  // Rather than relying on buggy canvas libraries which break, we use a beautiful, dedicated printable layout
-  // built into CSS that translates directly into a gorgeous, high-fidelity PDF output when printed.
   const handlePrintResult = () => {
     window.print();
   };
@@ -557,19 +555,16 @@ export default function App() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // --- SVG CCA LOGO COMPONENT ---
+  // --- SVG ICONS & CCA LOGO ---
   const CCALogo = ({ className = "h-12 w-12" }) => (
     <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="50" cy="50" r="45" fill="url(#logoGrad)" stroke="#06B6D4" strokeWidth="2"/>
-      {/* Abstract elegant Biology DNA ribbon / Nucleolus representation */}
       <circle cx="50" cy="50" r="16" fill="#06B6D4" fillOpacity="0.2" className="animate-pulse" />
       <circle cx="50" cy="50" r="10" fill="#2563EB" />
-      {/* Ribosomal protein dots around */}
       <circle cx="50" cy="22" r="3" fill="#06B6D4" />
       <circle cx="78" cy="50" r="3" fill="#06B6D4" />
       <circle cx="50" cy="78" r="3" fill="#06B6D4" />
       <circle cx="22" cy="50" r="3" fill="#06B6D4" />
-      {/* Letters CCA */}
       <text x="50" y="55" fill="#FFFFFF" fontSize="13" fontWeight="900" textAnchor="middle" letterSpacing="1">CCA</text>
       <text x="50" y="66" fill="#06B6D4" fontSize="6" fontWeight="bold" textAnchor="middle">BIOLOGY</text>
       <defs>
@@ -588,18 +583,16 @@ export default function App() {
         : 'bg-slate-50 text-slate-900 selection:bg-blue-600 selection:text-white'
     }`}>
       
-      {/* Background Animated Particles System (CSS-driven) */}
-      {theme === 'dark' && (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      {/* Background Animated Particles System */}
+      {theme === 'dark' && screen !== 'results' && (
+        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0 print:hidden">
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-900/20 rounded-full blur-[120px] animate-pulse"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-900/20 rounded-full blur-[120px] animate-pulse delay-1000"></div>
-          {/* Subtle star/particle simulation */}
-          <div className="stars-container opacity-40"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-900/20 rounded-full blur-[120px] animate-pulse" style={{animationDelay: '1s'}}></div>
         </div>
       )}
 
       {/* --- HEADER --- */}
-      <header className="sticky top-0 z-40 backdrop-blur-md border-b border-slate-200/10 bg-opacity-70 flex justify-between items-center px-4 md:px-8 py-3 max-w-7xl mx-auto w-full">
+      <header className="print:hidden sticky top-0 z-40 backdrop-blur-md border-b border-slate-200/10 bg-opacity-70 flex justify-between items-center px-4 md:px-8 py-3 w-full">
         <div className="flex items-center gap-3">
           <CCALogo className="h-10 w-10 md:h-12 md:w-12" />
           <div>
@@ -611,7 +604,6 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-4">
-          {/* Theme Toggle */}
           <button 
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             className={`p-2 rounded-lg border transition-all duration-200 ${
@@ -632,7 +624,6 @@ export default function App() {
             )}
           </button>
 
-          {/* Dynamic timer display in header if quiz is active */}
           {screen === 'quiz' && (
             <div className={`px-3 py-1.5 rounded-full font-mono text-sm md:text-base border flex items-center gap-2 ${
               timeLeft < 300 
@@ -650,843 +641,422 @@ export default function App() {
       </header>
 
       {/* --- MAIN BODY CONTAINER --- */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col items-center justify-center min-h-[calc(100vh-80px)]">
-
+      <main className="relative z-10 w-full max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col items-center justify-center min-h-[calc(100vh-80px)] print:min-h-0 print:p-0 print:block">
+        
         {/* =========================================
-            1. STUDENT WELCOME / INITIAL LOGIN
-           ========================================= */}
+            WELCOME SCREEN
+        ========================================= */}
         {screen === 'welcome' && (
-          <div className="w-full max-w-2xl transform transition-all duration-300">
-            <div className={`rounded-2xl p-6 md:p-10 border shadow-2xl backdrop-blur-xl ${
-              theme === 'dark' 
-                ? 'bg-slate-900/60 border-slate-800/80 shadow-cyan-950/20' 
-                : 'bg-white border-slate-200 shadow-slate-200/50'
-            }`}>
-              {/* Portal Intro Graphic */}
-              <div className="flex flex-col items-center text-center mb-8">
-                <CCALogo className="h-20 w-20 mb-4 animate-bounce duration-1000" />
-                <span className="px-3 py-1 text-xs font-semibold uppercase tracking-widest bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 rounded-full mb-2">
-                  MDCAT Advanced Biology Prep
-                </span>
-                <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  CCA Online Testing Portal
-                </h2>
-                <p className={`mt-2 text-sm sm:text-base ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                  Topic: <strong className="text-cyan-400">7. Nucleolus & 8. Ribosome Biogenesis</strong>
-                </p>
-                <div className="mt-1 text-xs text-slate-400 bg-slate-800/30 px-3 py-1 rounded-full border border-slate-700/30">
-                  Total MCQs: 30 • Time Limit: 30 Mins • Instructor: <span className="text-white font-semibold">Sir Jawad</span>
-                </div>
+          <div className={`w-full max-w-md p-8 rounded-2xl shadow-2xl border ${
+            theme === 'dark' ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'
+          } backdrop-blur-xl`}>
+            <div className="text-center mb-8">
+              <div className="inline-block p-3 rounded-full bg-cyan-500/10 text-cyan-500 mb-4">
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <h2 className="text-2xl font-bold mb-2">Cell Biology Quiz</h2>
+              <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                Topic: Nucleolus Structure & Function<br/>
+                30 Questions • 30 Minutes
+              </p>
+            </div>
+
+            <form onSubmit={handleStartQuiz} className="space-y-4">
+              <div>
+                <label className={`block text-sm font-medium mb-1 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>Full Name</label>
+                <input 
+                  type="text" 
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className={`w-full px-4 py-3 rounded-xl border outline-none transition-all ${
+                    theme === 'dark' 
+                      ? 'bg-slate-950 border-slate-800 focus:border-cyan-500 text-white' 
+                      : 'bg-slate-50 border-slate-300 focus:border-blue-500 text-slate-900'
+                  }`}
+                />
+              </div>
+              <div>
+                <label className={`block text-sm font-medium mb-1 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>Father's Name</label>
+                <input 
+                  type="text" 
+                  value={fatherName}
+                  onChange={(e) => setFatherName(e.target.value)}
+                  placeholder="Enter father's name"
+                  className={`w-full px-4 py-3 rounded-xl border outline-none transition-all ${
+                    theme === 'dark' 
+                      ? 'bg-slate-950 border-slate-800 focus:border-cyan-500 text-white' 
+                      : 'bg-slate-50 border-slate-300 focus:border-blue-500 text-slate-900'
+                  }`}
+                />
               </div>
 
-              {/* Login Form */}
-              <form onSubmit={handleStartQuiz} className="space-y-5">
-                <div>
-                  <label className={`block text-sm font-semibold mb-1.5 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
-                    Student Full Name <span className="text-red-500">*</span>
-                  </label>
+              {errorMsg && <p className="text-red-500 text-sm font-medium text-center">{errorMsg}</p>}
+
+              <div className="pt-2">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input 
-                    type="text" 
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Enter your registered full name"
-                    className={`w-full px-4 py-3 rounded-xl border font-medium focus:ring-2 focus:ring-cyan-500 focus:outline-none transition-all ${
-                      theme === 'dark' 
-                        ? 'bg-slate-950 border-slate-800 text-slate-100 placeholder-slate-600' 
-                        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
-                    }`}
+                    type="checkbox" 
+                    checked={antiCopy} 
+                    onChange={(e) => setAntiCopy(e.target.checked)}
+                    className="w-4 h-4 rounded text-cyan-500 focus:ring-cyan-500"
                   />
-                </div>
+                  <span className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                    Enable Anti-Cheating (Disables Right-Click)
+                  </span>
+                </label>
+              </div>
 
-                <div>
-                  <label className={`block text-sm font-semibold mb-1.5 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
-                    Father's Name <span className="text-red-500">*</span>
-                  </label>
-                  <input 
-                    type="text" 
-                    value={fatherName}
-                    onChange={(e) => setFatherName(e.target.value)}
-                    placeholder="Enter your father's name"
-                    className={`w-full px-4 py-3 rounded-xl border font-medium focus:ring-2 focus:ring-cyan-500 focus:outline-none transition-all ${
-                      theme === 'dark' 
-                        ? 'bg-slate-950 border-slate-800 text-slate-100 placeholder-slate-600' 
-                        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
-                    }`}
-                  />
-                </div>
-
-                {errorMsg && (
-                  <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-sm font-semibold flex items-center gap-2">
-                    <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    {errorMsg}
-                  </div>
-                )}
-
-                {/* Important Instructions Box */}
-                <div className={`p-4 rounded-xl border text-xs leading-relaxed space-y-1.5 ${
-                  theme === 'dark' ? 'bg-slate-950/50 border-slate-800/80 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
-                }`}>
-                  <h4 className="font-bold text-cyan-400 uppercase tracking-wider mb-1">MDCAT Testing Instructions:</h4>
-                  <p>✔ This testing console strictly replicates top-tier academic portals.</p>
-                  <p>✔ <strong>30 conceptual MDCAT questions</strong> based on ultrastructure, biogenesis, and chemistry of the nucleolus.</p>
-                  <p>✔ Disabling right-click and copying triggers automatically during execution.</p>
-                  <p>✔ Make sure you have a reliable internet; progress auto-saves locally.</p>
-                </div>
-
-                <button 
-                  type="submit"
-                  className="w-full py-4 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-extrabold rounded-xl transition-all duration-300 transform hover:-translate-y-0.5 shadow-lg shadow-cyan-500/20 hover:shadow-cyan-400/40 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                >
-                  INITIALIZE MDCAT TESTING SESSION
-                </button>
-              </form>
-            </div>
+              <button 
+                type="submit" 
+                className="w-full mt-4 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold shadow-lg hover:shadow-cyan-500/25 transition-all active:scale-[0.98]"
+              >
+                Start Assessment
+              </button>
+            </form>
           </div>
         )}
 
         {/* =========================================
-            2. ACTIVE INTERACTIVE QUIZ INTERFACE
-           ========================================= */}
+            QUIZ SCREEN
+        ========================================= */}
         {screen === 'quiz' && (
-          <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="w-full flex flex-col lg:flex-row gap-6">
             
-            {/* Left/Main Column: Question Card */}
-            <div className="lg:col-span-8 space-y-4">
-              
-              {/* Question Header Card */}
-              <div className={`rounded-2xl p-6 border shadow-xl backdrop-blur-md relative overflow-hidden ${
-                theme === 'dark' ? 'bg-slate-900/60 border-slate-800/80 shadow-cyan-950/5' : 'bg-white border-slate-200'
-              }`}>
-                {/* Visual Top Bar / Progress Bar */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-slate-800">
-                  <div 
-                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 transition-all duration-300"
-                    style={{ width: `${((currentQuestionIndex + 1) / QUIZ_QUESTIONS.length) * 100}%` }}
-                  />
-                </div>
-
-                <div className="flex justify-between items-center mb-6">
-                  <span className={`px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase border ${
-                    theme === 'dark' ? 'bg-slate-950 border-slate-800 text-cyan-400' : 'bg-slate-100 border-slate-200 text-blue-600'
-                  }`}>
-                    Question {currentQuestionIndex + 1} of {QUIZ_QUESTIONS.length}
-                  </span>
-                  
-                  {/* Status Indicator Pill */}
-                  <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
-                    answers[currentQuestionIndex] !== undefined
-                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                      : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                  }`}>
-                    {answers[currentQuestionIndex] !== undefined ? '● Attempted' : '○ Pending'}
-                  </span>
-                </div>
-
-                {/* Question Text */}
-                <h3 className="text-xl md:text-2xl font-bold leading-relaxed mb-8">
-                  {/* Safely inject sub/sup markup or italicize biological names */}
-                  <span dangerouslySetInnerHTML={{ 
-                    __html: QUIZ_QUESTIONS[currentQuestionIndex].question
-                      .replace(/45S/g, '45S')
-                      .replace(/18S/g, '18S')
-                      .replace(/28S/g, '28S')
-                      .replace(/5\.8S/g, '5.8S')
-                      .replace(/5S/g, '5S')
-                      .replace(/80S/g, '80S')
-                      .replace(/40S/g, '40S')
-                      .replace(/60S/g, '60S')
-                      .replace(/Mg²⁺/g, 'Mg<sup>2+</sup>')
-                      .replace(/Ca²⁺/g, 'Ca<sup>2+</sup>')
-                      .replace(/Na⁺/g, 'Na<sup>+</sup>')
-                      .replace(/Fe²⁺/g, 'Fe<sup>2+</sup>')
-                  }} />
-                </h3>
-
-                {/* MCQ Options Display */}
-                <div className="space-y-3.5">
-                  {QUIZ_QUESTIONS[currentQuestionIndex].options.map((opt, optIdx) => {
-                    const isSelected = answers[currentQuestionIndex] === optIdx;
-                    return (
-                      <button
-                        key={optIdx}
-                        onClick={() => handleSelectOption(currentQuestionIndex, optIdx)}
-                        className={`w-full p-4 rounded-xl border-2 text-left transition-all duration-200 flex items-center justify-between group ${
-                          isSelected
-                            ? theme === 'dark'
-                              ? 'border-cyan-500 bg-cyan-950/20 text-white font-semibold'
-                              : 'border-blue-600 bg-blue-50/50 text-blue-900 font-semibold'
-                            : theme === 'dark'
-                              ? 'border-slate-800/80 bg-slate-950/40 hover:border-slate-700 hover:bg-slate-900/40 text-slate-300'
-                              : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-slate-100 text-slate-800'
-                        }`}
-                      >
-                        <div className="flex items-center gap-4">
-                          <span className={`w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-sm border transition-all ${
-                            isSelected
-                              ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white border-transparent'
-                              : theme === 'dark' ? 'bg-slate-900 border-slate-800 group-hover:border-slate-600' : 'bg-white border-slate-300'
-                          }`}>
-                            {String.fromCharCode(65 + optIdx)}
-                          </span>
-                          <span className="text-base" dangerouslySetInnerHTML={{
-                            __html: opt.text
-                              .replace(/Mg²⁺/g, 'Mg<sup>2+</sup>')
-                              .replace(/Ca²⁺/g, 'Ca<sup>2+</sup>')
-                              .replace(/Na⁺/g, 'Na<sup>+</sup>')
-                              .replace(/Fe²⁺/g, 'Fe<sup>2+</sup>')
-                          }} />
-                        </div>
-                        
-                        {/* Selected Indicator Circle */}
-                        <div className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${
-                          isSelected 
-                            ? 'border-cyan-400 bg-cyan-400 text-slate-900' 
-                            : theme === 'dark' ? 'border-slate-700' : 'border-slate-300'
-                        }`}>
-                          {isSelected && (
-                            <svg className="w-3.5 h-3.5 stroke-2 stroke-current" fill="none" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* MCQ Navigation Controls */}
-                <div className="flex justify-between items-center mt-10 pt-6 border-t border-slate-800/80">
-                  <button
-                    onClick={handlePrev}
-                    disabled={currentQuestionIndex === 0}
-                    className={`px-5 py-2.5 rounded-xl border flex items-center gap-2 font-bold transition-all ${
-                      currentQuestionIndex === 0
-                        ? 'opacity-40 cursor-not-allowed'
-                        : theme === 'dark'
-                          ? 'border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-900'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-                    </svg>
-                    PREVIOUS
-                  </button>
-
-                  <div className="hidden sm:flex items-center gap-2">
-                    {/* Concept Hint Box toggle */}
-                    <button
-                      onClick={() => setShowHint(!showHint)}
-                      className={`px-4 py-2 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 uppercase ${
-                        showHint 
-                          ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' 
-                          : theme === 'dark' ? 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-800'
-                      }`}
-                    >
-                      💡 {showHint ? 'Hide Hint' : 'Show Hint'}
-                    </button>
-                  </div>
-
-                  {currentQuestionIndex === QUIZ_QUESTIONS.length - 1 ? (
-                    <button
-                      onClick={() => setShowConfirmSubmit(true)}
-                      className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-extrabold rounded-xl transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-2"
-                    >
-                      SUBMIT QUIZ
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={handleNext}
-                      className={`px-5 py-2.5 rounded-xl border flex items-center gap-2 font-bold transition-all ${
-                        theme === 'dark'
-                          ? 'border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-900'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      NEXT
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-
-                {/* Show Hint area */}
-                {showHint && (
-                  <div className={`mt-5 p-4 rounded-xl border animate-fadeIn text-sm ${
-                    theme === 'dark' ? 'bg-slate-950/80 border-amber-500/20 text-slate-300' : 'bg-amber-500/5 border-amber-500/20 text-slate-800'
-                  }`}>
-                    <strong className="text-amber-400 font-bold block mb-1">MDCAT Conceptual Hint:</strong>
-                    <span dangerouslySetInnerHTML={{ __html: QUIZ_QUESTIONS[currentQuestionIndex].hint }} />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Right Column: Question Navigator Box & Info summary */}
-            <div className="lg:col-span-4 space-y-4">
-              
-              {/* Student info Summary */}
-              <div className={`rounded-xl p-4 border ${
-                theme === 'dark' ? 'bg-slate-900/50 border-slate-800/80' : 'bg-white border-slate-200'
-              }`}>
-                <h4 className="text-xs uppercase tracking-widest text-slate-400 font-bold mb-2">Student Info</h4>
-                <div className="space-y-1.5 text-sm">
-                  <p className="flex justify-between font-semibold">
-                    <span>Name:</span>
-                    <span className="text-cyan-400">{fullName}</span>
-                  </p>
-                  <p className="flex justify-between text-slate-400">
-                    <span>F. Name:</span>
-                    <span className="text-slate-300">{fatherName}</span>
-                  </p>
-                </div>
-              </div>
-
-              {/* Navigator Panel */}
-              <div className={`rounded-2xl p-5 border shadow-lg ${
-                theme === 'dark' ? 'bg-slate-900/60 border-slate-800/80' : 'bg-white border-slate-200'
-              }`}>
-                <h3 className="text-md font-extrabold tracking-wide uppercase mb-4 flex items-center justify-between">
-                  <span>Question Navigator</span>
-                  <span className="text-xs font-semibold text-slate-400">{Object.keys(answers).length}/30 Attempted</span>
-                </h3>
-
-                <div className="grid grid-cols-5 gap-2.5">
-                  {QUIZ_QUESTIONS.map((_, idx) => {
-                    const isCurrent = currentQuestionIndex === idx;
-                    const isAttempted = answers[idx] !== undefined;
-                    const isWasVisited = visited[idx];
-                    
-                    let btnStyle = '';
-                    if (isCurrent) {
-                      btnStyle = theme === 'dark' 
-                        ? 'bg-cyan-500 text-slate-950 font-black ring-2 ring-cyan-400 ring-offset-2 ring-offset-slate-900' 
-                        : 'bg-blue-600 text-white font-black ring-2 ring-blue-500 ring-offset-2';
-                    } else if (isAttempted) {
-                      btnStyle = theme === 'dark' 
-                        ? 'bg-emerald-950/50 border-emerald-500/50 text-emerald-400 border font-bold' 
-                        : 'bg-emerald-100 border-emerald-300 text-emerald-800 border font-bold';
-                    } else if (isWasVisited) {
-                      btnStyle = theme === 'dark' 
-                        ? 'bg-slate-950 border-slate-800 text-slate-400 border hover:border-slate-600' 
-                        : 'bg-slate-100 border-slate-300 text-slate-700 border hover:bg-slate-200';
-                    } else {
-                      btnStyle = theme === 'dark' 
-                        ? 'bg-slate-950 border-slate-800 text-slate-600 border' 
-                        : 'bg-slate-50 border-slate-200 text-slate-400 border';
-                    }
-
-                    return (
-                      <button
-                        key={idx}
-                        onClick={() => handleJumpToQuestion(idx)}
-                        className={`h-10 rounded-lg text-xs transition-all duration-150 flex items-center justify-center ${btnStyle}`}
-                      >
-                        {idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Status Guide */}
-                <div className="mt-6 pt-4 border-t border-slate-800/50 grid grid-cols-2 gap-3 text-[11px] font-semibold">
-                  <div className="flex items-center gap-1.5 text-emerald-400">
-                    <span className="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500/40 block"></span>
-                    Attempted
-                  </div>
-                  <div className="flex items-center gap-1.5 text-slate-400">
-                    <span className="w-3 h-3 rounded bg-slate-950 border border-slate-800 block"></span>
-                    Unattempted
-                  </div>
-                  <div className="flex items-center gap-1.5 text-cyan-400">
-                    <span className="w-3 h-3 rounded bg-cyan-500 block"></span>
-                    Current Question
-                  </div>
-                  <div className="flex items-center gap-1.5 text-slate-500">
-                    <span className="w-3 h-3 rounded bg-slate-950 border border-slate-800 block"></span>
-                    Skipped (Visited)
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <button
-                    onClick={() => setShowConfirmSubmit(true)}
-                    className="w-full py-3 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white text-xs font-black tracking-widest rounded-xl transition-all shadow-md uppercase focus:outline-none"
-                  >
-                    🚨 TERMINATE & SUBMIT SESSION
-                  </button>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        )}
-
-        {/* =========================================
-            3. LUXURY RESULTS DASHBOARD & ANALYSIS
-           ========================================= */}
-        {screen === 'results' && (
-          <div className="w-full max-w-5xl space-y-8 animate-fadeIn">
-            
-            {/* Top Score Summary Banner */}
-            <div className={`rounded-2xl p-6 md:p-8 border shadow-2xl relative overflow-hidden ${
-              theme === 'dark' 
-                ? 'bg-slate-900/60 border-slate-800/80 shadow-cyan-950/10' 
-                : 'bg-white border-slate-200 shadow-slate-200/50'
+            {/* Left Panel: Question Area */}
+            <div className={`flex-1 flex flex-col rounded-2xl border p-6 md:p-8 shadow-xl ${
+              theme === 'dark' ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'
             }`}>
               
-              {/* Brand Watermark on Right */}
-              <div className="absolute right-4 bottom-4 opacity-10 hidden md:block">
-                <CCALogo className="h-44 w-44" />
+              <div className="flex justify-between items-center mb-6 pb-6 border-b border-slate-500/20">
+                <span className={`text-sm font-bold tracking-wider uppercase ${theme === 'dark' ? 'text-cyan-400' : 'text-blue-600'}`}>
+                  Question {currentQuestionIndex + 1} of {QUIZ_QUESTIONS.length}
+                </span>
+                <button 
+                  onClick={() => setShowHint(!showHint)}
+                  className={`flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg border transition-colors ${
+                    showHint 
+                      ? 'bg-amber-500/10 text-amber-500 border-amber-500/50' 
+                      : theme === 'dark' ? 'text-slate-400 border-slate-700 hover:text-white' : 'text-slate-500 border-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                  Hint
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                
-                {/* Score Circular Progress Meter */}
-                <div className="md:col-span-4 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-slate-800/50 pb-6 md:pb-0 md:pr-6">
-                  <div className="relative w-40 h-40 flex items-center justify-center">
-                    {/* SVG Radial Progress */}
-                    <svg className="absolute inset-0 w-full h-full transform -rotate-95">
-                      <circle cx="80" cy="80" r="70" className="stroke-slate-800" strokeWidth="10" fill="transparent" />
-                      <circle 
-                        cx="80" 
-                        cy="80" 
-                        r="70" 
-                        className="stroke-cyan-500 transition-all duration-1000" 
-                        strokeWidth="10" 
-                        fill="transparent" 
-                        strokeDasharray={440}
-                        strokeDashoffset={440 - (440 * quizScore.percentage) / 100}
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    
-                    <div className="text-center z-10">
-                      <span className="text-4xl font-black block">{quizScore.percentage}%</span>
-                      <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest block">Accuracy Score</span>
-                    </div>
-                  </div>
+              <h2 className="text-xl md:text-2xl font-semibold mb-8 leading-snug">
+                {QUIZ_QUESTIONS[currentQuestionIndex].question}
+              </h2>
 
-                  {/* Badge */}
-                  <span className={`mt-4 px-3.5 py-1 rounded-full text-xs font-black tracking-wider uppercase border ${
-                    quizScore.percentage >= 85 
-                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
-                      : quizScore.percentage >= 60 
-                        ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' 
-                        : 'bg-red-500/10 border-red-500/20 text-red-400'
-                  }`}>
-                    {quizScore.percentage >= 85 ? '🌟 Elite Merit list' : quizScore.percentage >= 60 ? '👍 Standard Cleared' : '⚠️ Refresher Needed'}
-                  </span>
-                </div>
-
-                {/* Score Stats Detail Grid */}
-                <div className="md:col-span-8 space-y-6">
-                  <div>
-                    <h4 className="text-xs uppercase tracking-widest font-black text-slate-400">CCA MDCAT Performance Scorecard</h4>
-                    <h2 className="text-3xl font-extrabold mt-1">{fullName}</h2>
-                    <p className="text-sm text-slate-400">Father's Name: <strong className="text-slate-200">{fatherName}</strong></p>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div className={`p-4 rounded-xl border ${theme === 'dark' ? 'bg-slate-950/50 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                      <span className="text-slate-400 text-xs font-semibold block">Total MCQs</span>
-                      <span className="text-2xl font-black">{quizScore.total}</span>
-                    </div>
-                    <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
-                      <span className="text-emerald-400 text-xs font-semibold block">Correct answers</span>
-                      <span className="text-2xl font-black text-emerald-400">{quizScore.correct}</span>
-                    </div>
-                    <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/5">
-                      <span className="text-red-400 text-xs font-semibold block">Wrong answers</span>
-                      <span className="text-2xl font-black text-red-400">{quizScore.incorrect}</span>
-                    </div>
-                    <div className={`p-4 rounded-xl border ${theme === 'dark' ? 'bg-slate-950/50 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                      <span className="text-slate-400 text-xs font-semibold block">Unattempted</span>
-                      <span className="text-2xl font-black">{quizScore.unattempted}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 pt-2">
-                    <button
-                      onClick={handlePrintResult}
-                      className="px-6 py-3.5 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-extrabold rounded-xl transition-all shadow-lg flex items-center gap-2 text-sm focus:outline-none"
-                    >
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                      </svg>
-                      DOWNLOAD PRINTABLE REPORT (PDF)
-                    </button>
-
-                    <button
-                      onClick={handleRetakeQuiz}
-                      className={`px-6 py-3.5 border rounded-xl font-extrabold transition-all text-sm flex items-center gap-2 ${
-                        theme === 'dark'
-                          ? 'border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-900'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18" />
-                      </svg>
-                      RETAKE SESSION
-                    </button>
-                  </div>
-
-                  {/* PDF Download Troubleshooting Hint */}
-                  <div className="text-xs text-slate-500 flex items-center gap-1.5">
-                    <svg className="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span><strong>No Error PDF Export:</strong> On mobile or PC, click download and simply select <strong>"Save as PDF"</strong> under the Printer destination. It renders a beautifully clean high-res vector report!</span>
-                  </div>
-
-                </div>
-              </div>
-            </div>
-
-            {/* Comprehensive MCQ Review & Correction Board */}
-            <div className="space-y-6">
-              <div className="flex justify-between items-center">
-                <h3 className="text-xl font-extrabold tracking-tight">Question Review & Explanatory Analysis</h3>
-                <span className="text-xs text-slate-400">Total Questions: 30</span>
-              </div>
-
-              <div className="space-y-4">
-                {QUIZ_QUESTIONS.map((q, idx) => {
-                  const studentAnswerIdx = answers[idx];
-                  const isCorrect = studentAnswerIdx !== undefined && q.options[studentAnswerIdx].isCorrect;
-                  const correctOptionIdx = q.options.findIndex(o => o.isCorrect);
-
+              <div className="space-y-3 mb-8 flex-1">
+                {QUIZ_QUESTIONS[currentQuestionIndex].options.map((option, idx) => {
+                  const isSelected = answers[currentQuestionIndex] === idx;
                   return (
-                    <div 
+                    <button
                       key={idx}
-                      className={`rounded-xl border p-5 md:p-6 transition-all duration-200 ${
-                        studentAnswerIdx === undefined
-                          ? theme === 'dark' ? 'border-amber-500/20 bg-amber-500/5' : 'border-amber-200 bg-amber-50/20'
-                          : isCorrect
-                            ? theme === 'dark' ? 'border-emerald-500/20 bg-emerald-500/5' : 'border-emerald-200 bg-emerald-50/20'
-                            : theme === 'dark' ? 'border-red-500/20 bg-red-500/5' : 'border-red-200 bg-red-50/20'
+                      onClick={() => handleSelectOption(currentQuestionIndex, idx)}
+                      className={`w-full text-left px-5 py-4 rounded-xl border-2 transition-all flex items-start gap-4 ${
+                        isSelected 
+                          ? (theme === 'dark' ? 'border-cyan-500 bg-cyan-500/10' : 'border-blue-600 bg-blue-50')
+                          : (theme === 'dark' ? 'border-slate-800 hover:border-slate-600 bg-slate-950/50' : 'border-slate-200 hover:border-slate-400 bg-slate-50')
                       }`}
                     >
-                      <div className="flex justify-between items-start mb-4">
-                        <span className={`px-2.5 py-1 rounded-lg text-xs font-black uppercase ${
-                          studentAnswerIdx === undefined
-                            ? 'bg-amber-500/10 text-amber-400'
-                            : isCorrect
-                              ? 'bg-emerald-500/10 text-emerald-400'
-                              : 'bg-red-500/10 text-red-400'
-                        }`}>
-                          {studentAnswerIdx === undefined ? 'Unattempted' : isCorrect ? 'Correct' : 'Incorrect'}
-                        </span>
-                        
-                        <span className="text-xs text-slate-400 font-bold">MCQ {idx + 1}</span>
-                      </div>
-
-                      {/* Question */}
-                      <h4 className="text-base md:text-lg font-bold mb-4 leading-relaxed">
-                        <span dangerouslySetInnerHTML={{ 
-                          __html: q.question
-                            .replace(/Mg²⁺/g, 'Mg<sup>2+</sup>')
-                            .replace(/Ca²⁺/g, 'Ca<sup>2+</sup>')
-                            .replace(/Na⁺/g, 'Na<sup>+</sup>')
-                            .replace(/Fe²⁺/g, 'Fe<sup>2+</sup>')
-                        }} />
-                      </h4>
-
-                      {/* Options Analysis Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                        {q.options.map((opt, optIdx) => {
-                          const isStudentSelected = studentAnswerIdx === optIdx;
-                          const isOptCorrect = opt.isCorrect;
-
-                          let cardStyle = '';
-                          if (isOptCorrect) {
-                            cardStyle = theme === 'dark' 
-                              ? 'border-emerald-500/60 bg-emerald-950/30 text-white font-semibold' 
-                              : 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
-                          } else if (isStudentSelected && !isOptCorrect) {
-                            cardStyle = theme === 'dark' 
-                              ? 'border-red-500/60 bg-red-950/30 text-white font-semibold' 
-                              : 'border-red-500 bg-red-50 text-red-900 font-semibold';
-                          } else {
-                            cardStyle = theme === 'dark' 
-                              ? 'border-slate-800 bg-slate-950/40 text-slate-400' 
-                              : 'border-slate-200 bg-slate-50 text-slate-700';
-                          }
-
-                          return (
-                            <div key={optIdx} className={`p-3 rounded-xl border text-sm flex items-center justify-between ${cardStyle}`}>
-                              <span dangerouslySetInnerHTML={{
-                                __html: `<span class="font-extrabold mr-2">${String.fromCharCode(65 + optIdx)})</span> ${
-                                  opt.text
-                                    .replace(/Mg²⁺/g, 'Mg<sup>2+</sup>')
-                                    .replace(/Ca²⁺/g, 'Ca<sup>2+</sup>')
-                                    .replace(/Na⁺/g, 'Na<sup>+</sup>')
-                                    .replace(/Fe²⁺/g, 'Fe<sup>2+</sup>')
-                                }`
-                              }} />
-                              
-                              <div className="flex items-center gap-1.5 flex-shrink-0">
-                                {isOptCorrect && <span className="text-emerald-400 text-xs font-bold flex items-center gap-0.5">✔ Correct</span>}
-                                {isStudentSelected && !isOptCorrect && <span className="text-red-400 text-xs font-bold flex items-center gap-0.5">✘ Your Choice</span>}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* MDCAT-Oriented Explanatory Rationale */}
-                      <div className={`p-4 rounded-xl text-xs leading-relaxed border ${
-                        theme === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-300' : 'bg-slate-100/50 border-slate-200 text-slate-800'
+                      <div className={`mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                        isSelected 
+                          ? (theme === 'dark' ? 'border-cyan-500' : 'border-blue-600') 
+                          : (theme === 'dark' ? 'border-slate-600' : 'border-slate-300')
                       }`}>
-                        <span className="text-cyan-400 font-extrabold uppercase tracking-widest block mb-1">MDCAT Conceptual Rationale</span>
-                        <p dangerouslySetInnerHTML={{ 
-                          __html: q.explanation 
-                            .replace(/Mg²⁺/g, 'Mg<sup>2+</sup>')
-                            .replace(/Ca²⁺/g, 'Ca<sup>2+</sup>')
-                            .replace(/Na⁺/g, 'Na<sup>+</sup>')
-                            .replace(/Fe²⁺/g, 'Fe<sup>2+</sup>')
-                        }} />
+                        {isSelected && <div className={`w-2.5 h-2.5 rounded-full ${theme === 'dark' ? 'bg-cyan-500' : 'bg-blue-600'}`} />}
                       </div>
-                    </div>
+                      <span className="font-medium text-base">{option.text}</span>
+                    </button>
                   );
                 })}
               </div>
+
+              {showHint && (
+                <div className={`mb-6 p-4 rounded-xl text-sm border ${
+                  theme === 'dark' ? 'bg-amber-950/30 border-amber-900/50 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-800'
+                }`}>
+                  <strong>Hint: </strong> {QUIZ_QUESTIONS[currentQuestionIndex].hint}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between mt-auto pt-6 border-t border-slate-500/20">
+                <button 
+                  onClick={handlePrev}
+                  disabled={currentQuestionIndex === 0}
+                  className={`px-5 py-2.5 rounded-lg font-medium transition-colors ${
+                    currentQuestionIndex === 0 
+                      ? 'opacity-50 cursor-not-allowed text-slate-500' 
+                      : theme === 'dark' ? 'bg-slate-800 hover:bg-slate-700 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-900'
+                  }`}
+                >
+                  Previous
+                </button>
+
+                {currentQuestionIndex === QUIZ_QUESTIONS.length - 1 ? (
+                  <button 
+                    onClick={() => setShowConfirmSubmit(true)}
+                    className="px-6 py-2.5 rounded-lg font-bold bg-green-600 hover:bg-green-500 text-white shadow-lg transition-colors"
+                  >
+                    Submit Quiz
+                  </button>
+                ) : (
+                  <button 
+                    onClick={handleNext}
+                    className="px-6 py-2.5 rounded-lg font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg transition-colors"
+                  >
+                    Next Question
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Right Panel: Question Grid */}
+            <div className={`w-full lg:w-80 flex-shrink-0 rounded-2xl border p-6 shadow-xl h-fit ${
+              theme === 'dark' ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'
+            }`}>
+              <h3 className="text-lg font-bold mb-4">Question Navigator</h3>
+              
+              <div className="flex gap-4 mb-6 text-xs font-medium">
+                <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-cyan-500"></div> Attempted</div>
+                <div className="flex items-center gap-1.5"><div className={`w-3 h-3 rounded-full border border-slate-500 ${theme === 'dark' ? 'bg-transparent' : 'bg-white'}`}></div> Unattempted</div>
+              </div>
+
+              <div className="grid grid-cols-5 gap-2">
+                {QUIZ_QUESTIONS.map((_, idx) => {
+                  const isCurrent = currentQuestionIndex === idx;
+                  const isAnswered = answers[idx] !== undefined;
+                  const isVisited = visited[idx];
+
+                  let btnClass = "";
+                  if (isCurrent) {
+                    btnClass = "ring-2 ring-cyan-400 ring-offset-2 " + (theme === 'dark' ? 'ring-offset-slate-900' : 'ring-offset-white');
+                  }
+                  
+                  if (isAnswered) {
+                    btnClass += ` ${theme === 'dark' ? 'bg-cyan-600 text-white' : 'bg-blue-600 text-white border-transparent'}`;
+                  } else if (isVisited) {
+                    btnClass += ` ${theme === 'dark' ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-200 text-slate-700 border-slate-300'}`;
+                  } else {
+                    btnClass += ` ${theme === 'dark' ? 'bg-transparent border-slate-700 text-slate-500' : 'bg-transparent border-slate-300 text-slate-400'}`;
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => handleJumpToQuestion(idx)}
+                      className={`w-10 h-10 rounded-lg border font-semibold flex items-center justify-center transition-all ${btnClass}`}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-slate-500/20">
+                <button 
+                  onClick={() => setShowConfirmSubmit(true)}
+                  className="w-full py-3 rounded-xl border border-red-500 text-red-500 hover:bg-red-500/10 font-bold transition-colors"
+                >
+                  Finish & Submit
+                </button>
+              </div>
             </div>
 
           </div>
         )}
 
-      </main>
-
-      {/* --- FOOTER --- */}
-      <footer className="py-8 border-t border-slate-800/40 mt-16 text-center max-w-7xl mx-auto px-4">
-        <p className="text-xs text-slate-500 font-medium">
-          © {new Date().getFullYear()} Concept Clarification Academy (CCA) • All Rights Reserved.
-        </p>
-        <p className="text-[10px] text-slate-600 mt-1.5">
-          Designed professionally for MDCAT students. Under supervision of Sir Jawad.
-        </p>
-      </footer>
-
-
-      {/* =========================================
-          4. SUBMIT CONFIRMATION MODAL (CUSTOM POPUP)
-         ========================================= */}
-      {showConfirmSubmit && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className={`w-full max-w-md p-6 rounded-2xl border shadow-2xl animate-scaleUp ${
-            theme === 'dark' ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 mb-4">
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-              </div>
-              
-              <h3 className="text-lg font-bold">Terminate Session & Submit?</h3>
-              <p className={`text-sm mt-2 leading-relaxed ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                Are you absolutely sure you want to finalize and submit your answers? You cannot change your choices after submitting.
+        {/* =========================================
+            CONFIRM SUBMIT MODAL
+        ========================================= */}
+        {showConfirmSubmit && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm print:hidden">
+            <div className={`w-full max-w-sm p-6 rounded-2xl shadow-2xl border ${
+              theme === 'dark' ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
+            }`}>
+              <h3 className="text-xl font-bold mb-2">Submit Quiz?</h3>
+              <p className={`mb-6 text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                You have answered {Object.keys(answers).length} out of {QUIZ_QUESTIONS.length} questions. Are you sure you want to finish?
               </p>
-              
-              <div className="mt-4 p-3 bg-slate-950/50 rounded-xl border border-slate-800/80 text-xs">
-                <strong>Attempt Status:</strong> {Object.keys(answers).length} answered, {30 - Object.keys(answers).length} unattempted.
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => setShowConfirmSubmit(false)}
+                  className={`flex-1 py-2.5 rounded-lg font-medium border ${
+                    theme === 'dark' ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={triggerManualSubmit}
+                  className="flex-1 py-2.5 rounded-lg font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg"
+                >
+                  Confirm
+                </button>
               </div>
             </div>
-
-            <div className="mt-6 flex gap-3">
-              <button
-                onClick={() => setShowConfirmSubmit(false)}
-                className={`flex-1 py-3 border rounded-xl font-bold transition-all text-xs ${
-                  theme === 'dark'
-                    ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
-                    : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                GO BACK
-              </button>
-              
-              <button
-                onClick={triggerManualSubmit}
-                className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl transition-all text-xs shadow-md shadow-red-900/30"
-              >
-                SUBMIT NOW
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
 
-
-      {/* =======================================================
-          5. NO-ERROR HIGH-RESOLUTION PRINT / PDF SHEET STYLES
-          (This completely bypasses fragile canvas libraries)
-         ======================================================= */}
-      <style>{`
-        /* Smooth Entrance Animations */
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes scaleUp {
-          from { opacity: 0; transform: scale(0.95); }
-          to { opacity: 1; transform: scale(1); }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .animate-scaleUp {
-          animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        /* DEDICATED PRINT / PDF OUTPUT RULES */
-        @media print {
-          /* Hide all interactive components, timers, gradients */
-          body {
-            background: #FFFFFF !important;
-            color: #000000 !important;
-            font-size: 12pt !important;
-          }
-          header, footer, button, .stars-container, .stars, .star, .fixed, .pointer-events-none {
-            display: none !important;
-          }
-          main {
-            padding: 0 !important;
-            margin: 0 !important;
-            max-width: 100% !important;
-            min-height: auto !important;
-          }
-          
-          /* Force standard simple view for printable sheet */
-          .lg\\:col-span-8, .lg\\:col-span-12, .lg\\:col-span-4 {
-            width: 100% !important;
-            display: block !important;
-          }
-
-          /* Structure the Report specifically for official submission */
-          #print-report-container {
-            display: block !important;
-          }
-        }
-      `}</style>
-
-      {/* --- HIDDEN PRINT TEMPLATE --- */}
-      {/* This element displays beautifully during printing as an official CCA certified PDF sheet */}
-      <div id="print-report-container" className="hidden print:block p-8 font-sans text-slate-900 bg-white max-w-4xl mx-auto">
-        <div className="border-4 border-double border-slate-800 p-6 rounded-lg">
-          
-          {/* Official CCA Header Banner */}
-          <div className="flex justify-between items-center border-b-2 border-slate-800 pb-6 mb-6">
-            <div className="flex items-center gap-4">
-              <CCALogo className="h-16 w-16" />
-              <div>
-                <h1 className="text-3xl font-black tracking-tight text-slate-950 uppercase">Concept Clarification Academy</h1>
-                <p className="text-sm font-extrabold tracking-wider text-slate-700">MDCAT ADVANCED TESTING BOARD • CH. 7 & 8</p>
-                <p className="text-xs text-slate-500 font-bold">Instructor: Sir Jawad Ali</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-black uppercase tracking-widest px-3 py-1 border-2 border-slate-950 bg-slate-100 rounded-full">OFFICIAL SCORECARD</span>
-            </div>
-          </div>
-
-          {/* Student Profile Block */}
-          <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-300 mb-6">
-            <div>
-              <p className="text-xs text-slate-500 font-bold uppercase">Student Full Name</p>
-              <p className="text-lg font-black text-slate-950 uppercase">{fullName || "Not Entered"}</p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-bold uppercase">Father's Name</p>
-              <p className="text-lg font-black text-slate-950 uppercase">{fatherName || "Not Entered"}</p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-bold uppercase">Examination Subject</p>
-              <p className="text-sm font-bold text-slate-800 uppercase">MDCAT Biology: Nucleolus & Ribosome Biogenesis</p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-bold uppercase">Examination Date & Time</p>
-              <p className="text-sm font-bold text-slate-800 uppercase">{new Date().toLocaleString()}</p>
-            </div>
-          </div>
-
-          {/* Detailed Performance Metric Sheet */}
-          <div className="grid grid-cols-4 gap-4 mb-6 text-center">
-            <div className="border border-slate-300 p-3 rounded-lg">
-              <span className="text-xs font-bold text-slate-500 uppercase block">Total MCQs</span>
-              <span className="text-xl font-black block">{quizScore.total}</span>
-            </div>
-            <div className="border border-slate-300 p-3 rounded-lg bg-emerald-50">
-              <span className="text-xs font-bold text-emerald-700 uppercase block">Obtained / Correct</span>
-              <span className="text-xl font-black text-emerald-700 block">{quizScore.correct}</span>
-            </div>
-            <div className="border border-slate-300 p-3 rounded-lg bg-red-50">
-              <span className="text-xs font-bold text-red-700 uppercase block">Incorrect / Wrong</span>
-              <span className="text-xl font-black text-red-700 block">{quizScore.incorrect}</span>
-            </div>
-            <div className="border-2 border-slate-950 p-3 rounded-lg bg-slate-950 text-white">
-              <span className="text-xs font-bold uppercase tracking-widest block">Percentage</span>
-              <span className="text-xl font-black block">{quizScore.percentage}%</span>
-            </div>
-          </div>
-
-          {/* Certificate Authorization Row */}
-          <div className="flex justify-between items-center border-t border-slate-300 pt-10 mt-12 text-xs">
-            <div className="text-center w-1/3">
-              <div className="h-0.5 bg-slate-400 w-full mb-2"></div>
-              <p className="font-bold text-slate-600 uppercase">Examiner / Controller Office</p>
-            </div>
+        {/* =========================================
+            RESULTS SCREEN (Responsive & Printable)
+        ========================================= */}
+        {screen === 'results' && (
+          <div className="w-full max-w-4xl mx-auto pb-12 print:max-w-none print:w-full print:bg-white print:text-black">
             
-            <div className="text-center w-1/3">
-              <div className="flex justify-center mb-1">
-                <CCALogo className="h-10 w-10 opacity-70" />
+            {/* Action Bar (Hidden on Print) */}
+            <div className="print:hidden flex flex-wrap justify-between items-center mb-8 gap-4">
+              <h2 className="text-2xl font-bold">Assessment Complete</h2>
+              <div className="flex gap-3">
+                <button 
+                  onClick={handlePrintResult}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium border ${
+                    theme === 'dark' ? 'border-slate-700 hover:bg-slate-800 text-white' : 'border-slate-300 hover:bg-slate-100 text-slate-900'
+                  }`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                  Save as PDF
+                </button>
+                <button 
+                  onClick={handleRetakeQuiz}
+                  className="px-4 py-2 rounded-lg font-medium bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg"
+                >
+                  Retake Quiz
+                </button>
               </div>
-              <p className="font-bold text-slate-400 uppercase tracking-widest">CCA SECURE SEAL</p>
             </div>
 
-            <div className="text-center w-1/3">
-              <div className="h-0.5 bg-slate-800 w-full mb-2"></div>
-              <p className="font-black text-slate-900 uppercase">SIR JAWAD ALI (HEAD OF BIOLOGY)</p>
-            </div>
-          </div>
+            {/* Printable Report Header */}
+            <div className={`rounded-2xl border p-8 mb-8 shadow-sm ${
+              theme === 'dark' ? 'bg-slate-900/50 border-slate-800' : 'bg-white border-slate-200'
+            } print:border-2 print:border-black print:bg-white print:shadow-none`}>
+              <div className="flex justify-between items-start mb-6 border-b border-slate-200 dark:border-slate-700 print:border-black pb-6">
+                <div>
+                  <h1 className="text-3xl font-black text-cyan-600 print:text-black mb-1">CCA ACADEMY</h1>
+                  <h2 className="text-lg font-semibold tracking-wide">MDCAT BIOLOGY RESULT REPORT</h2>
+                  <p className="text-sm mt-2 font-mono">Topic: Nucleolus • Instructor: Sir Jawad</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-5xl font-black print:text-black bg-gradient-to-r from-blue-500 to-cyan-400 bg-clip-text text-transparent print:bg-none print:bg-transparent">
+                    {quizScore.percentage}%
+                  </div>
+                  <p className="font-bold uppercase tracking-widest mt-1">Score</p>
+                </div>
+              </div>
 
-          {/* Detailed Question Key Sheet (Printed below the report summary) */}
-          <div className="mt-12 pt-6 border-t-2 border-dashed border-slate-400">
-            <h2 className="text-lg font-black uppercase text-slate-950 mb-4">Complete Attempted Question Key</h2>
-            
-            <div className="space-y-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div>
+                  <p className="text-xs font-bold uppercase text-slate-500 print:text-gray-600">Student Name</p>
+                  <p className="font-semibold text-lg">{fullName}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase text-slate-500 print:text-gray-600">Father's Name</p>
+                  <p className="font-semibold text-lg">{fatherName}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase text-slate-500 print:text-gray-600">Marks Obtained</p>
+                  <p className="font-semibold text-lg text-cyan-500 print:text-black">{quizScore.obtainedMarks} / {quizScore.total}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase text-slate-500 print:text-gray-600">Time Taken</p>
+                  <p className="font-semibold text-lg">{formatTime(1800 - timeLeft)}</p>
+                </div>
+              </div>
+
+              {/* Performance Stats */}
+              <div className="flex gap-4 mt-8 pt-6 border-t border-slate-200 dark:border-slate-700 print:border-black">
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 rounded bg-green-500 print:bg-green-600 print:border print:border-black"></div>
+                  <span className="font-medium text-sm">Correct: {quizScore.correct}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 rounded bg-red-500 print:bg-red-600 print:border print:border-black"></div>
+                  <span className="font-medium text-sm">Incorrect: {quizScore.incorrect}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 rounded bg-slate-400 print:bg-gray-300 print:border print:border-black"></div>
+                  <span className="font-medium text-sm">Skipped: {quizScore.unattempted}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Detailed Review */}
+            <h3 className="text-xl font-bold mb-6 uppercase tracking-wider print:text-black border-b pb-2">Detailed Question Review</h3>
+            <div className="space-y-6 print:space-y-4">
               {QUIZ_QUESTIONS.map((q, idx) => {
-                const studentAnswerIdx = answers[idx];
-                const isCorrect = studentAnswerIdx !== undefined && q.options[studentAnswerIdx].isCorrect;
+                const userAnsIdx = answers[idx];
+                const isUnattempted = userAnsIdx === undefined;
+                const isCorrect = !isUnattempted && q.options[userAnsIdx].isCorrect;
                 
                 return (
-                  <div key={idx} className="border-b border-slate-200 pb-3 text-xs">
-                    <p className="font-bold mb-1">
-                      MCQ {idx + 1}: <span dangerouslySetInnerHTML={{ __html: q.question }} />
-                    </p>
-                    <p className="text-slate-600 flex gap-4">
-                      <span><strong>Correct Option:</strong> {String.fromCharCode(65 + q.options.findIndex(o => o.isCorrect))}</span>
-                      <span><strong>Your Answer:</strong> {studentAnswerIdx !== undefined ? String.fromCharCode(65 + studentAnswerIdx) : "Skipped"}</span>
-                      <span className={`font-extrabold ${isCorrect ? 'text-emerald-700' : 'text-red-700'}`}>
-                        {studentAnswerIdx === undefined ? 'Unattempted' : isCorrect ? 'CORRECT' : 'INCORRECT'}
-                      </span>
-                    </p>
+                  <div key={idx} className={`p-6 rounded-xl border print:break-inside-avoid print:bg-white print:border-gray-300 print:p-4 ${
+                    isCorrect 
+                      ? (theme === 'dark' ? 'bg-green-950/20 border-green-900/50' : 'bg-green-50 border-green-200')
+                      : isUnattempted 
+                        ? (theme === 'dark' ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200')
+                        : (theme === 'dark' ? 'bg-red-950/20 border-red-900/50' : 'bg-red-50 border-red-200')
+                  }`}>
+                    <div className="flex gap-4">
+                      <div className="flex-shrink-0 mt-1">
+                        {isCorrect ? (
+                          <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white print:border print:border-black print:text-black print:bg-transparent font-bold">✓</div>
+                        ) : isUnattempted ? (
+                          <div className="w-8 h-8 rounded-full bg-slate-400 flex items-center justify-center text-white print:border print:border-black print:text-black print:bg-transparent font-bold">-</div>
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center text-white print:border print:border-black print:text-black print:bg-transparent font-bold">✗</div>
+                        )}
+                      </div>
+                      
+                      <div className="flex-1">
+                        <p className="font-semibold text-lg mb-4 print:text-black">
+                          <span className="opacity-50 mr-2">{idx + 1}.</span> 
+                          {q.question}
+                        </p>
+                        
+                        <div className="space-y-2 mb-4">
+                          {q.options.map((opt, oIdx) => {
+                            const isUserSelection = userAnsIdx === oIdx;
+                            const isActualCorrect = opt.isCorrect;
+                            
+                            let optStyle = "text-slate-500 dark:text-slate-400 print:text-gray-600";
+                            let icon = "";
+                            
+                            if (isActualCorrect) {
+                              optStyle = "text-green-600 dark:text-green-400 font-bold print:text-black";
+                              icon = " (Correct Answer)";
+                            } else if (isUserSelection && !isActualCorrect) {
+                              optStyle = "text-red-600 dark:text-red-400 font-semibold line-through print:text-black";
+                              icon = " (Your Answer)";
+                            }
+
+                            return (
+                              <div key={oIdx} className={`text-sm ${optStyle}`}>
+                                {String.fromCharCode(65 + oIdx)}. {opt.text} <span className="text-xs">{icon}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className={`p-4 rounded-lg text-sm print:bg-gray-100 print:border print:border-gray-300 print:text-black ${
+                          theme === 'dark' ? 'bg-slate-800 text-cyan-100' : 'bg-blue-50 text-blue-900'
+                        }`}>
+                          <strong className="block mb-1 uppercase text-xs tracking-wider opacity-70">Explanation:</strong>
+                          {q.explanation}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 );
               })}
             </div>
           </div>
-
-        </div>
-      </div>
-
+        )}
+      </main>
     </div>
   );
 }
